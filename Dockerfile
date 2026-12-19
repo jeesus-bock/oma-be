@@ -1,8 +1,10 @@
-FROM golang:1.26.2-alpine
-WORKDIR /user/src/app
-RUN apk add --no-cache git
-COPY . .
-RUN go build -o main .
+FROM golang:1.26.2-alpine AS builder
+WORKDIR /src
+COPY go.mod main.go ./
+RUN CGO_ENABLED=0 go build -o /oma-be .
+
+FROM scratch
+COPY --from=builder /oma-be /oma-be
 ENV PORT=8081
-EXPOSE ${PORT}
-CMD ["./main"]
+EXPOSE 8081
+ENTRYPOINT ["/oma-be"]

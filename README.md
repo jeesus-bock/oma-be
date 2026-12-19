@@ -2,7 +2,7 @@
 
 Minimal Go HTTP backend with a single endpoint that reverses a given string.
 
-The backend source is kept in a private repository and separate from the public `oma-fe` frontend repository. The frontend consumes this backend through the public Docker image `jeesusbock/oma-be:latest`, which keeps the backend implementation compartmentalized.
+The backend source is kept in a private repository, separate from the `oma-fe` frontend repository. The frontend consumes the backend through the public Docker image `jeesusbock/oma-be:latest`. The image contains the compiled server, not the repository source.
 
 ## Requirements
 
@@ -51,7 +51,7 @@ docker login
 docker push jeesusbock/oma-be:latest
 ```
 
-Publishing a new image does not trigger a deployment of `oma-fe` on Vercel. Redeploy the frontend project on Vercel after the push so that Vercel pulls and uses the latest image.
+Publishing a new image does not trigger a deployment of `oma-fe` on Vercel. Redeploy the frontend project after the push so Vercel pulls and uses the latest image.
 
 From the `oma-fe` repository, production redeployment can be started with:
 
