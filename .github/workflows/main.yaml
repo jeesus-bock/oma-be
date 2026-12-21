@@ -69,12 +69,12 @@ jobs:
     steps:
       - name: Trigger the oma-fe production Deploy Hook
         env:
-          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_OMA_FE_DEPLOY_HOOK_URL }}
+          VERCEL_WEBHOOK_URL: ${{ secrets.VERCEL_WEBHOOK_URL }}
         run: |
-          if [ -z "$VERCEL_DEPLOY_HOOK_URL" ]; then
-            echo "::error::Set the VERCEL_OMA_FE_DEPLOY_HOOK_URL repository secret."
+          if [ -z "$VERCEL_WEBHOOK_URL" ]; then
+            echo "::error::Set the VERCEL_WEBHOOK_URL repository secret."
             exit 1
           fi
 
           curl --fail-with-body --silent --show-error \
-            --request POST "$VERCEL_DEPLOY_HOOK_URL"
+            --request POST "$VERCEL_WEBHOOK_URL"
