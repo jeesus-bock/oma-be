@@ -2,13 +2,58 @@
 
 Minimal Go HTTP backend with a single endpoint that reverses a given string.
 
-The backend source is kept in a private repository, separate from the `oma-fe` frontend repository. The frontend consumes the backend through the public Docker image `jeesusbock/oma-be:latest`. The image contains the compiled server, not the repository source.
+## GitHub Actions pipeline
+
+The [GitHub Actions workflow](./.github/workflows/main.yaml) tests changes to
+`main`, builds and publishes `jeesusbock/oma-be:latest` to Docker Hub, then
+calls the Vercel Deploy Hook to redeploy `oma-fe`. It runs on relevant pushes
+to `main` or a manual request; there are no scheduled deployments.
+
+### Why it is structured this way
+
+I deliberately kept `oma-fe` and `oma-be` in separate repositories instead
+of using a monorepo because I am not too familiar with monorepos.
+
+The application is deployed as the combined `oma-fe` project. This workflow
+publishes the backend Docker image to Docker Hub, then calls the Vercel Deploy
+Hook for `oma-fe` (stored as the `VERCEL_WEBHOOK_URL` GitHub Actions secret in
+`oma-be`) so Vercel picks up the new image.
+
+This lets backend updates deploy without a companion push to `oma-fe`.
+
+
+### Limitations and possible improvements
+
+As the app is rudimentary and the pipelines amateurish, there is bound to be
+room for improvement.
+
+- `latest` is mutable, so a deployment is not pinned to the exact backend
+  source revision. Immutable tags or image digests could improve traceability.
+- Frontend pushes deploy through Vercel's Git integration, while backend image
+  updates trigger the Deploy Hook. Close-together changes can therefore cause
+  two deployments. Coordinating or debouncing them could reduce duplicate
+  builds, at the cost of more workflow complexity or deployment delay.
+- The workflow verifies that Vercel accepts the hook request, not that the
+  deployment finishes successfully. A future health check or deployment-status
+  check could verify the live result.
+- The Docker Hub image is public, so its contents should be treated as public.
+
+### Required GitHub Actions secrets
+
+Configure these secrets in the `oma-be` repository settings:
+
+- `DOCKERHUB_USERNAME`: Docker Hub username.
+- `DOCKERHUB_TOKEN`: Docker Hub access token with permission to push the image.
+- `VERCEL_WEBHOOK_URL`: Deploy Hook URL for the `oma-fe` production branch.
+
+To run the workflow manually, use **Actions → Publish backend image → Run
+workflow** on the `main` branch.
 
 ## Requirements
 
 - Go 1.26.2 or newer (no external dependencies)
 
-## Run
+## Run locally
 
 Start on the default port (`8081`):
 
@@ -33,28 +78,4 @@ curl http://localhost:8081/reverse/hello
 
 ```sh
 go test -v ./...
-```
-
-## Build and publish the Docker image
-
-After adding or changing backend features, run the tests and build the Docker image:
-
-```sh
-go test -v ./...
-docker build -t jeesusbock/oma-be:latest .
-```
-
-Log in to Docker Hub and publish the image:
-
-```sh
-docker login
-docker push jeesusbock/oma-be:latest
-```
-
-Publishing a new image does not trigger a deployment of `oma-fe` on Vercel. Redeploy the frontend project after the push so Vercel pulls and uses the latest image.
-
-From the `oma-fe` repository, production redeployment can be started with:
-
-```sh
-vercel --prod
 ```
